@@ -328,14 +328,11 @@ async function getIcon(pkg) {
 // Fill pinned app icons from the Play Store (official icons). Cached on disk.
 async function warmPinned() {
   loadCache();
-  const icons = {};
-  await Promise.allSettled(PINNED.map(async (p) => {
-    if (p.kind !== 'android-app' || !p.package) return;
-    if (p.icon && !p.playIcon) return;
-    const icon = await getIcon(p.package).catch(() => '');
-    if (icon) icons[p.id] = icon;
-  }));
-  return icons;
+  const jobs = PINNED.filter((p) => p.kind === 'android-app' && p.package && (!p.icon || p.playIcon)).map(async (p) => {
+    const icon = await getIcon(p.package);
+    if (icon) p.icon = icon;
+  });
+  await Promise.allSettled(jobs);
 }
 
 function pinnedApps() {
